@@ -6,24 +6,22 @@
 <title>Tarazu · credit default risk</title>
 <link rel="icon" href="/logo.svg" type="image/svg+xml">
 <style>
-:root { --bg:#fbfbf9; --fg:#161614; --dim:#6f6f68; --line:#e4e4de; --up:#b4432c; --down:#2f6f5e; }
-@media (prefers-color-scheme: dark) {
-  :root { --bg:#131312; --fg:#ecece6; --dim:#94948c; --line:#2b2b28; --up:#e0755c; --down:#62b39c; }
-}
+:root { color-scheme: light; --bg:#f4efe6; --card:#fffcf6; --fg:#223a3f; --dim:#586b70; --line:#e0d6c4; --accent:#0f6b66; --band:#14494d; --up:#b0452c; --down:#2f7a55; }
 * { box-sizing: border-box; margin: 0; }
 body { background: var(--bg); color: var(--fg); font: 15px/1.5 system-ui, sans-serif; font-variant-numeric: tabular-nums; }
 .wrap { max-width: 960px; margin: 0 auto; padding: 0 24px 80px; }
-header { display: flex; justify-content: space-between; align-items: center; padding: 28px 0 20px; border-bottom: 1px solid var(--line); flex-wrap: wrap; gap: 12px; }
+header { display: flex; justify-content: space-between; align-items: center; padding: 22px 24px; margin: 20px 0 8px; background: var(--band); color: #f7f1e3; border-radius: 14px; flex-wrap: wrap; gap: 12px; }
 nav { display: flex; gap: 20px; }
 .brand { display: flex; align-items: center; gap: 12px; }
 h1 { font-size: 22px; font-weight: 650; letter-spacing: -0.02em; line-height: 1.2; }
-.brand p { font-size: 12px; color: var(--dim); }
-nav button { background: none; border: 0; color: var(--dim); font: inherit; cursor: pointer; padding: 2px 0; border-bottom: 1px solid transparent; }
-nav button[aria-selected=true] { color: var(--fg); border-color: var(--fg); }
-h2 { font-size: 13px; font-weight: 600; margin: 40px 0 12px; }
-h3 { grid-column: 1 / -1; font-size: 13px; font-weight: 600; margin-top: 8px; }
+.brand p { font-size: 12px; color: #b9d3d0; }
+nav button { background: none; border: 0; color: #b9d3d0; font: inherit; cursor: pointer; padding: 2px 0; border-bottom: 1px solid transparent; }
+nav button[aria-selected=true] { color: #fff; border-color: #f0b98d; }
+nav button:focus-visible { outline-color: #fff; }
+h2 { font-size: 14px; font-weight: 600; margin: 40px 0 12px; }
+h3 { grid-column: 1 / -1; font-size: 14px; font-weight: 600; }
 .money { display: flex; align-items: baseline; gap: 6px; border-bottom: 1px solid var(--line); }
-.money:focus-within { border-color: var(--fg); }
+.money:focus-within { border-color: var(--accent); }
 .money span { color: var(--dim); }
 .money input { border: 0; }
 .hint { font-size: 11px; color: var(--dim); min-height: 16px; display: block; }
@@ -31,6 +29,12 @@ h3 { grid-column: 1 / -1; font-size: 13px; font-weight: 600; margin-top: 8px; }
 .people { display: grid; grid-template-columns: repeat(20, 1fr); gap: 3px; max-width: 340px; margin: 14px 0 8px; }
 .people i { aspect-ratio: 1; border-radius: 2px; background: var(--line); }
 .people i.on { background: var(--up); }
+#form, #result { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 22px; }
+#form, #result { align-self: start; }
+#result { transition: opacity .15s; }
+#result.stale { opacity: .45; }
+#more { grid-column: 1 / -1; margin: 4px 0 0; }
+#more .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 16px; margin-top: 14px; }
 .chart { display: block; width: 100%; height: auto; }
 .chart rect:hover, .chart circle:hover { opacity: .7; }
 p.note { color: var(--dim); font-size: 13px; max-width: 62ch; }
@@ -39,12 +43,13 @@ p.note { color: var(--dim); font-size: 13px; max-width: 62ch; }
 form { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 16px; align-content: start; }
 label { font-size: 12px; color: var(--dim); display: block; }
 input, select { width: 100%; font: inherit; color: var(--fg); background: transparent; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 4px 0; }
-input:focus, select:focus { outline: 0; border-color: var(--fg); }
-select option { background: var(--bg); }
+input:focus, select:focus { outline: 0; border-color: var(--accent); }
+select option { background: var(--card); }
+input::placeholder { color: var(--dim); opacity: .6; }
 .actions { grid-column: 1 / -1; display: flex; gap: 20px; align-items: center; margin-top: 10px; }
-.actions button { font: inherit; cursor: pointer; border: 1px solid var(--fg); background: var(--fg); color: var(--bg); padding: 8px 18px; }
+.actions button { font: inherit; cursor: pointer; border: 1px solid var(--accent); border-radius: 8px; background: var(--accent); color: #fff; padding: 9px 18px; }
 .actions button.link { background: none; border: 0; color: var(--dim); padding: 0; text-decoration: underline; }
-button:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+button:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .big { font-size: 72px; font-weight: 300; letter-spacing: -0.03em; line-height: 1.1; }
 .row { display: grid; grid-template-columns: 1fr 120px 52px; gap: 12px; align-items: center; padding: 5px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
 .row small { color: var(--dim); margin-left: 6px; }
@@ -56,7 +61,7 @@ button:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
 table { border-collapse: collapse; width: 100%; font-size: 13px; }
 th, td { text-align: right; padding: 6px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; font-weight: 400; }
 th { color: var(--dim); font-size: 12px; }
-th:first-child, td:first-child { text-align: left; padding-left: 0; }
+th:first-child, td:first-child { text-align: left; padding-left: 0; position: sticky; left: 0; background: var(--bg); }
 td.watch { background: color-mix(in srgb, var(--up) 18%, transparent); }
 td.drift { background: color-mix(in srgb, var(--up) 45%, transparent); font-weight: 600; }
 svg text { fill: var(--dim); font-size: 11px; }
@@ -66,7 +71,8 @@ svg text { fill: var(--dim); font-size: 11px; }
 .flow b, .stats b { display: block; font-weight: 600; }
 .flow span, .stats span { display: block; font-size: 12px; color: var(--dim); }
 .stats { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 24px; margin-top: 32px; }
-.stats b { font-size: 28px; font-weight: 300; }
+.stats b { font-size: 28px; font-weight: 300; color: var(--accent); }
+.flow li { background: var(--card); }
 details { margin-top: 40px; }
 summary { cursor: pointer; font-size: 13px; color: var(--dim); }
 details .scroll { margin-top: 16px; }
@@ -75,6 +81,7 @@ details .scroll { margin-top: 16px; }
   .flow li + li::before { content: "↓"; left: 50%; top: -22px; transform: none; }
   .stats { grid-template-columns: 1fr; gap: 16px; }
 }
+@media (max-width: 720px) { svg text { font-size: 13px; } #form, #result { padding: 16px; } }
 [hidden] { display: none !important; }
 </style>
 </head>
@@ -94,9 +101,12 @@ details .scroll { margin-top: 16px; }
 
   <section id="score" class="cols">
     <form id="form">
+      <h3>The loan</h3>
+      <details id="more"><summary>More details (optional)</summary><div class="grid"></div></details>
       <div class="actions">
         <button type="submit">Score application</button>
         <button type="button" class="link" id="risky">Try a riskier one</button>
+        <button type="button" class="link" id="reset">Reset</button>
       </div>
     </form>
     <div id="result" aria-live="polite"><p class="note">Loading…</p></div>
@@ -113,7 +123,8 @@ const $ = s => document.querySelector(s);
 const INR_PER_USD = 92.87; // 25 Dec 2026
 // Money fields, in rupees: [min, max], matching the API's dollar limits.
 const MONEY = { loan_amnt: [46500, 3700000], annual_inc: [93000, 920000000], revol_bal: [0, 920000000] };
-const GROUPS = { loan_amnt: "The loan", emp_length: "Credit history" };
+// Shown up front. emp_length is here because the model reads a blank as a signal, not as "typical".
+const MAIN = ["loan_amnt", "annual_inc", "dti", "fico_range_low", "purpose", "home_ownership", "emp_length"];
 const inr = v => "₹" + Math.round(v).toLocaleString("en-IN");
 const words = v => v >= 1e7 ? `₹${+(v / 1e7).toFixed(2)} crore` : v >= 1e5 ? `₹${+(v / 1e5).toFixed(2)} lakh` : inr(v);
 // name: [label, default, riskier, step]
@@ -141,23 +152,46 @@ const pct = (v, d = 1) => (v * 100).toFixed(d) + "%";
 const pretty = v => v === null ? "blank" : typeof v === "string" ? v.replaceAll("_", " ").toLowerCase() : +v.toFixed(2);
 const table = (head, rows) => `<div class="scroll"><table><tr>${head.map(h => `<th>${h}</th>`).join("")}</tr>${rows.join("")}</table></div>`;
 
+const digits = v => v.replace(/\D/g, "");
+
+// Show money with Indian digit grouping while typing, keeping the cursor after the same digit.
+function group(input) {
+  const before = digits(input.value.slice(0, input.selectionStart)).length;
+  const raw = digits(input.value).slice(0, 10);
+  input.value = raw ? Number(raw).toLocaleString("en-IN") : "";
+  let at = 0;
+  for (let seen = 0; at < input.value.length && seen < before; at++) if (/\d/.test(input.value[at])) seen++;
+  if (document.activeElement === input) input.setSelectionRange(at, at);
+}
+
 function hints() {
-  for (const name in MONEY) $(`#${name}_hint`).textContent = $("#" + name).value ? words(+$("#" + name).value) : "";
+  for (const name in MONEY) {
+    const input = $("#" + name), v = Number(digits(input.value)), [min, max] = MONEY[name];
+    input.setCustomValidity(input.value && (v < min || v > max) ? `Enter between ${words(min)} and ${words(max)}.` : "");
+    $(`#${name}_hint`).textContent = input.validationMessage && input.value ? input.validationMessage : input.value ? words(v) : "";
+  }
+}
+
+function setValues(column) {
+  for (const [name, field] of Object.entries(FIELDS)) {
+    const input = $("#" + name), v = column === 1 && !MAIN.includes(name) ? "" : field[column];
+    input.value = v;
+    if (MONEY[name]) group(input);
+  }
+  hints();
 }
 
 function buildForm(categories) {
-  const html = Object.entries(FIELDS).map(([name, [text, def, , step]]) => {
-    const control = categories[name]
-      ? `<select id="${name}" name="${name}">${categories[name].map(v => `<option value="${v}"${v === def ? " selected" : ""}>${pretty(v)}</option>`).join("")}</select>`
-      : `<input id="${name}" name="${name}" type="number" step="any" inputmode="decimal" value="${def}"${REQUIRED.includes(name) ? " required" : ""}>`;
-    const field = MONEY[name]
-      ? `<div class="money"><span>₹</span><input id="${name}" name="${name}" type="number" step="any" inputmode="numeric" min="${MONEY[name][0]}" max="${MONEY[name][1]}" value="${def}"${REQUIRED.includes(name) ? " required" : ""}></div><small class="hint" id="${name}_hint"></small>`
-      : control;
-    return `${GROUPS[name] ? `<h3>${GROUPS[name]}</h3>` : ""}<div><label for="${name}">${text}</label>${field}</div>`;
-  }).join("");
-  $("#form").insertAdjacentHTML("afterbegin", html);
-  $("#form").addEventListener("input", hints);
-  hints();
+  const control = name => {
+    const need = REQUIRED.includes(name) ? " required" : "";
+    if (categories[name]) return `<select id="${name}">${categories[name].map(v => `<option value="${v}">${pretty(v)}</option>`).join("")}</select>`;
+    if (MONEY[name]) return `<div class="money"><span>₹</span><input id="${name}" type="text" inputmode="numeric" autocomplete="off" placeholder="typical"${need}></div><small class="hint" id="${name}_hint"></small>`;
+    return `<input id="${name}" type="number" step="any" inputmode="decimal" placeholder="typical"${need}>`;
+  };
+  const block = name => `<div><label for="${name}">${FIELDS[name][0]}</label>${control(name)}</div>`;
+  $("#more").insertAdjacentHTML("beforebegin", MAIN.map(block).join(""));
+  $("#more .grid").innerHTML = Object.keys(FIELDS).filter(n => !MAIN.includes(n)).map(block).join("");
+  setValues(1);
 }
 
 let META;
@@ -169,79 +203,79 @@ function verdict(p) {
   return `<div><span class="verdict" style="color:var(--${colour})">${text} · average is ${pct(AVERAGE())}</span></div>`;
 }
 
-// Histogram of 2015 scores, rebuilt from the 101 stored quantiles.
-function distribution(p) {
-  const q = META.score_quantiles, width = 0.02, n = 25;
-  const below = v => {
-    if (v <= q[0]) return 0;
-    const i = q.findIndex(x => x >= v);
-    return i < 0 ? 1 : (i - 1 + (v - q[i - 1]) / (q[i] - q[i - 1] || 1)) / 100;
-  };
-  const share = Array.from({ length: n }, (_, i) => (i === n - 1 ? 1 : below((i + 1) * width)) - below(i * width));
-  const max = Math.max(...share), here = Math.min(Math.floor(p / width), n - 1), x = 4 + Math.min(p / (n * width), 1) * 400;
-  return `<svg class="chart" viewBox="0 0 408 120" role="img" aria-label="Distribution of predicted default probability for 2015 loans">
-    ${share.map((s, i) => { const h = s / max * 80; return `<rect x="${5 + i * 16}" y="${96 - h}" width="14" height="${h}" rx="2" fill="${i === here ? "var(--fg)" : "var(--line)"}"><title>${i * 2}%${i === n - 1 ? " and above" : "–" + (i * 2 + 2) + "%"}: ${pct(s)} of loans</title></rect>`; }).join("")}
-    <path d="M${x} 10V96" stroke="var(--fg)"/><text x="${x}" y="9" text-anchor="${x > 340 ? "end" : x < 60 ? "start" : "middle"}">this application</text>
-    <text x="4" y="112">0%</text><text x="204" y="112" text-anchor="middle">25%</text><text x="404" y="112" text-anchor="end">50%+</text></svg>`;
-}
+const narrow = matchMedia("(max-width: 720px)");
+const chartWidth = () => narrow.matches ? 400 : 900;
 
 // One line chart for quarterly series. series: [{name, values, dash}]; guides: [[value, label]]
 function lineChart(labels, series, fmt, guides = []) {
   const all = series.flatMap(s => s.values).filter(v => v !== undefined).concat(guides.map(g => g[0]));
   const max = Math.max(...all) * 1.1;
-  const x = i => 52 + i * 840 / (labels.length - 1), y = v => 190 - v / max * 170;
-  return `<div class="scroll"><svg class="chart" style="min-width:560px" viewBox="0 0 910 220" role="img" aria-label="${series.map(s => s.name).join(" and ")} by quarter">
-    ${[0, max / 2, max].map(v => `<path d="M52 ${y(v)}H892" stroke="var(--line)"/><text x="44" y="${y(v) + 4}" text-anchor="end">${fmt(v)}</text>`).join("")}
-    ${guides.map(([v, t]) => `<path d="M52 ${y(v)}H892" stroke="var(--up)" stroke-dasharray="2 4"/><text x="892" y="${y(v) - 4}" text-anchor="end">${t}</text>`).join("")}
+  const W = chartWidth(), x = i => 52 + i * (W - 70) / (labels.length - 1), y = v => 190 - v / max * 170;
+  return `<div><svg class="chart" viewBox="0 0 ${W} 220" role="img" aria-label="${series.map(s => s.name).join(" and ")} by quarter">
+    ${[0, max / 2, max].map(v => `<path d="M52 ${y(v)}H${W - 18}" stroke="var(--line)"/><text x="44" y="${y(v) + 4}" text-anchor="end">${fmt(v)}</text>`).join("")}
+    ${guides.map(([v, t]) => `<path d="M52 ${y(v)}H${W - 18}" stroke="var(--up)" stroke-dasharray="2 4"/><text x="${W - 18}" y="${y(v) - 4}" text-anchor="end">${t}</text>`).join("")}
     ${series.map(s => {
       const pts = s.values.map((v, i) => v === undefined ? null : [x(i), y(v), v, i]).filter(Boolean);
-      return `<polyline points="${pts.map(p => p[0] + "," + p[1])}" fill="none" stroke="${s.dash ? "var(--dim)" : "var(--fg)"}" stroke-width="2"${s.dash ? ' stroke-dasharray="5 4"' : ""}/>
-        ${pts.map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="4" fill="${s.dash ? "var(--dim)" : "var(--fg)"}"><title>${labels[p[3]]} · ${s.name}: ${fmt(p[2])}</title></circle>`).join("")}`;
+      return `<polyline points="${pts.map(p => p[0] + "," + p[1])}" fill="none" stroke="${s.dash ? "var(--dim)" : "var(--accent)"}" stroke-width="2"${s.dash ? ' stroke-dasharray="5 4"' : ""}/>
+        ${pts.map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="4" fill="${s.dash ? "var(--dim)" : "var(--accent)"}"><title>${labels[p[3]]} · ${s.name}: ${fmt(p[2])}</title></circle>`).join("")}`;
     }).join("")}
     ${labels.map((l, i) => i % 4 === 0 ? `<text x="${x(i)}" y="212" text-anchor="middle">${l}</text>` : "").join("")}</svg></div>`;
 }
 
+let latest = 0, timer;
+
 async function score(event, reveal = !!event) {
   event?.preventDefault();
+  clearTimeout(timer);
   const body = {};
   for (const name in FIELDS) {
     const v = $("#" + name).value;
-    body[name] = v === "" ? null : $("#" + name).type === "number" ? Number(v) / (MONEY[name] ? INR_PER_USD : 1) : v;
+    body[name] = v === "" ? null : MONEY[name] ? Number(digits(v)) / INR_PER_USD : $("#" + name).type === "number" ? Number(v) : v;
   }
-  const out = $("#result");
+  const out = $("#result"), turn = ++latest;
   try {
     const res = await fetch("/api/predict", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
     const data = await res.json();
+    if (turn !== latest) return; // a newer edit is already on its way
+    out.classList.remove("stale");
     if (!res.ok) {
       const why = Array.isArray(data.detail) ? data.detail.map(d => `${label(d.loc.at(-1))}: ${d.msg}`).join(". ") : "Request failed";
       out.innerHTML = `<p class="note">${why.replace(/</g, "&lt;")}</p>`;
       return;
     }
-    const top = data.contributions.slice(0, 9);
+    const top = data.contributions.slice(0, 6);
     const max = Math.max(...top.map(c => Math.abs(c.log_odds))) || 1;
+    const count = Math.round(data.probability * 100);
     out.innerHTML = `
-      <p class="note">Probability of default</p>
+      <p class="note">Chance of default</p>
       <div class="big">${pct(data.probability)}</div>
       ${verdict(data.probability)}
-      <div class="people" role="img" aria-label="${Math.round(data.probability * 100)} of 100 squares highlighted">${Array.from({ length: 100 }, (_, i) => `<i${i < Math.round(data.probability * 100) ? ' class="on"' : ""}></i>`).join("")}</div>
-      <p class="note">About ${Math.round(data.probability * 100)} in 100 similar applicants would default.</p>
-      <h2>Where this sits among 2015 loans</h2>
-      ${distribution(data.probability)}
-      <p class="note">Riskier than ${data.percentile >= 100 ? "more than 99" : data.percentile}% of them.</p>
-      <h2>What moved it</h2>
+      <div class="people" role="img" aria-label="${count} of 100 squares highlighted">${Array.from({ length: 100 }, (_, i) => `<i${i < count ? ' class="on"' : ""}></i>`).join("")}</div>
+      <p class="note">The model expects about ${count} defaults in every 100 applications like this one. It is riskier than ${data.percentile >= 100 ? "more than 99" : data.percentile}% of 2015 loans.</p>
+      <h2 style="margin-top:28px">Why</h2>
       ${top.map(c => {
         const w = Math.abs(c.log_odds) / max * 50, up = c.log_odds > 0;
-        return `<div class="row"><span>${label(c.feature)}<small>${MONEY[c.feature] && c.value !== null ? words(c.value * INR_PER_USD) : pretty(c.value)}</small></span>
+        return `<div class="row" style="grid-template-columns:1fr 100px 62px" title="${Math.abs(c.log_odds).toFixed(2)} in log-odds"><span>${label(c.feature)}<small>${MONEY[c.feature] && c.value !== null ? words(c.value * INR_PER_USD) : pretty(c.value)}</small></span>
           <span class="bar"><i style="width:${w}%;left:${up ? 50 : 50 - w}%;background:var(--${up ? "up" : "down"})"></i></span>
-          <span class="right">${up ? "+" : "−"}${Math.abs(c.log_odds).toFixed(2)}</span></div>`;
+          <span class="right" style="color:var(--${up ? "up" : "down"})">${up ? "raised" : "lowered"}</span></div>`;
       }).join("")}
-      <p class="note" style="margin-top:12px">SHAP values in log-odds, measured from a baseline of ${pct(data.base_probability)}. Right raises risk, left lowers it.${data.filled.length ? ` Blank fields filled with typical values: ${data.filled.map(label).join(", ").toLowerCase()}.` : ""}</p>`;
+      <p class="note" style="margin-top:12px">The six biggest reasons. A longer bar means a bigger effect.${data.filled.length ? " Blank fields were filled with typical values." : ""}</p>`;
     // On narrow screens the result sits below the form.
     if (reveal && matchMedia("(max-width: 720px)").matches)
       out.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   } catch {
-    out.innerHTML = `<p class="note">Could not reach the scoring service. Try again.</p>`;
+    if (turn === latest) out.innerHTML = `<p class="note">Could not reach the scoring service. Try again.</p>`;
   }
+}
+
+// Re-score shortly after any edit; fade the old answer meanwhile so it never looks current.
+function edited(event) {
+  if (MONEY[event.target.id]) group(event.target);
+  hints();
+  latest++;
+  clearTimeout(timer);
+  $("#result").classList.add("stale");
+  if ($("#form").checkValidity()) timer = setTimeout(score, 400);
 }
 
 function reliabilityChart(bins) {
@@ -250,8 +284,8 @@ function reliabilityChart(bins) {
   return `<svg viewBox="0 0 310 305" width="100%" style="max-width:420px" role="img" aria-label="Predicted versus observed default rate by decile">
     <path d="M40 10V270H300" fill="none" stroke="var(--line)"/>
     <path d="M40 270L300 10" stroke="var(--dim)" stroke-dasharray="3 4"/>
-    <polyline points="${bins.map(b => x(b.predicted) + "," + y(b.observed))}" fill="none" stroke="var(--fg)" stroke-width="1.5"/>
-    ${bins.map(b => `<circle cx="${x(b.predicted)}" cy="${y(b.observed)}" r="3" fill="var(--fg)"><title>predicted ${pct(b.predicted)}, observed ${pct(b.observed)}</title></circle>`).join("")}
+    <polyline points="${bins.map(b => x(b.predicted) + "," + y(b.observed))}" fill="none" stroke="var(--accent)" stroke-width="1.5"/>
+    ${bins.map(b => `<circle cx="${x(b.predicted)}" cy="${y(b.observed)}" r="3" fill="var(--accent)"><title>predicted ${pct(b.predicted)}, observed ${pct(b.observed)}</title></circle>`).join("")}
     <text x="36" y="14" text-anchor="end">${pct(max, 0)}</text><text x="36" y="273" text-anchor="end">0</text>
     <text x="300" y="286" text-anchor="end">${pct(max, 0)}</text><text x="170" y="300" text-anchor="middle">predicted</text>
     <text transform="translate(12 140) rotate(-90)" text-anchor="middle">observed</text></svg>`;
@@ -259,11 +293,11 @@ function reliabilityChart(bins) {
 
 // Which loans each run learns from, drawn on one time axis.
 function timeline() {
-  const x = year => 70 + (year - 2010) * 135;
+  const W = chartWidth(), x = year => 55 + (year - 2010) * (W - 80) / 6;
   const bar = (y, from, to, text, fill, ink) => `<rect x="${x(from) + 1}" y="${y}" width="${x(to) - x(from) - 2}" height="26" rx="4" fill="${fill}"/><text x="${(x(from) + x(to)) / 2}" y="${y + 17}" text-anchor="middle" style="fill:${ink}">${text}</text>`;
-  return `<div class="scroll"><svg class="chart" style="min-width:560px" viewBox="0 0 900 112" role="img" aria-label="Main test trains on 2010 to 2013 and calibrates on 2014. Strict test uses only 2010 to 2011. Both test on 2015.">
-    <text x="0" y="25">Main</text>${bar(8, 2010, 2014, "train", "var(--line)", "var(--fg)")}${bar(8, 2014, 2015, "tune", "var(--line)", "var(--fg)")}${bar(8, 2015, 2016, "test", "var(--fg)", "var(--bg)")}
-    <text x="0" y="59">Strict</text>${bar(42, 2010, 2012, "train and tune", "var(--line)", "var(--fg)")}${bar(42, 2015, 2016, "test", "var(--fg)", "var(--bg)")}
+  return `<div><svg class="chart" viewBox="0 0 ${W} 112" role="img" aria-label="Main test trains on 2010 to 2013 and calibrates on 2014. Strict test uses only 2010 to 2011. Both test on 2015.">
+    <text x="0" y="25">Main</text>${bar(8, 2010, 2014, "train", "var(--line)", "var(--fg)")}${bar(8, 2014, 2015, "tune", "var(--line)", "var(--fg)")}${bar(8, 2015, 2016, "test", "var(--accent)", "#fff")}
+    <text x="0" y="59">Strict</text>${bar(42, 2010, 2012, "train and tune", "var(--line)", "var(--fg)")}${bar(42, 2015, 2016, "test", "var(--accent)", "#fff")}
     <text x="${x(2013.5)}" y="59" text-anchor="middle">outcomes not known yet</text>
     ${[2010, 2011, 2012, 2013, 2014, 2015, 2016].map(v => `<path d="M${x(v)} 76v5" stroke="var(--dim)"/><text x="${x(v)}" y="96" text-anchor="middle">${v}</text>`).join("")}</svg></div>`;
 }
@@ -277,14 +311,15 @@ function aucChart(m) {
     ["Strict · Logistic", m.strict.logistic.auc, m.auc_ci.strict_logistic],
     ["LendingClub’s rate", m.lc_int_rate_auc, null],
   ];
-  const x = v => 170 + (v - 0.6) / 0.1 * 660;
-  return `<div class="scroll"><svg class="chart" style="min-width:560px" viewBox="0 0 900 ${rows.length * 30 + 30}" role="img" aria-label="${rows.map(([n, v]) => `${n} ${v.toFixed(3)}`).join(", ")}">
-    ${[0.6, 0.625, 0.65, 0.675, 0.7].map(v => `<path d="M${x(v)} 0V${rows.length * 30}" stroke="var(--line)"/><text x="${x(v)}" y="${rows.length * 30 + 20}" text-anchor="middle">${v.toFixed(3)}</text>`).join("")}
+  const W = chartWidth(), left = narrow.matches ? 140 : 170;
+  const x = v => left + (v - 0.6) / 0.1 * (W - left - 65);
+  return `<div><svg class="chart" viewBox="0 0 ${W} ${rows.length * 30 + 30}" role="img" aria-label="${rows.map(([n, v]) => `${n} ${v.toFixed(3)}`).join(", ")}">
+    ${(narrow.matches ? [0.6, 0.65, 0.7] : [0.6, 0.625, 0.65, 0.675, 0.7]).map(v => `<path d="M${x(v)} 0V${rows.length * 30}" stroke="var(--line)"/><text x="${x(v)}" y="${rows.length * 30 + 20}" text-anchor="middle">${v.toFixed(3)}</text>`).join("")}
     ${rows.map(([n, v, ci], i) => {
       const y = i * 30 + 15;
-      return `<text x="0" y="${y + 4}">${n}</text>${ci ? `<path d="M${x(ci[0])} ${y}H${x(ci[1])}" stroke="var(--fg)" stroke-width="2"/>` : ""}
-        <circle cx="${x(v)}" cy="${y}" r="5" fill="${ci ? "var(--fg)" : "var(--bg)"}" stroke="var(--fg)" stroke-width="2"><title>${n}: ${v.toFixed(3)}${ci ? `, 95% interval ${ci[0].toFixed(3)} to ${ci[1].toFixed(3)}` : ""}</title></circle>
-        <text x="900" y="${y + 4}" text-anchor="end">${v.toFixed(3)}</text>`;
+      return `<text x="0" y="${y + 4}">${n}</text>${ci ? `<path d="M${x(ci[0])} ${y}H${x(ci[1])}" stroke="var(--accent)" stroke-width="2"/>` : ""}
+        <circle cx="${x(v)}" cy="${y}" r="5" fill="${ci ? "var(--accent)" : "var(--bg)"}" stroke="var(--accent)" stroke-width="2"><title>${n}: ${v.toFixed(3)}${ci ? `, 95% interval ${ci[0].toFixed(3)} to ${ci[1].toFixed(3)}` : ""}</title></circle>
+        <text x="${W}" y="${y + 4}" text-anchor="end">${v.toFixed(3)}</text>`;
     }).join("")}</svg></div>`;
 }
 
@@ -299,11 +334,11 @@ function renderModel(m) {
       <li><b>Application</b><span>what is known on day one</span></li>
       <li><b>LightGBM</b><span>${m.trees} small trees</span></li>
       <li><b>Calibration</b><span>turns the score into a probability</span></li>
-      <li><b>Reasons</b><span>SHAP value per input</span></li>
+      <li><b>Reasons</b><span>why, input by input</span></li>
     </ol>
     <div class="stats">
-      <div><b>${r.auc.toFixed(3)}</b><span>AUC on 2015 loans</span></div>
-      <div><b>${m.strict.lightgbm.auc.toFixed(3)}</b><span>AUC in the strict test</span></div>
+      <div><b>${r.auc.toFixed(3)}</b><span>ranking score (AUC) on 2015 loans</span></div>
+      <div><b>${m.strict.lightgbm.auc.toFixed(3)}</b><span>ranking score in the strict test</span></div>
       <div><b>${pct(r.mean_predicted)} vs ${pct(r.default_rate)}</b><span>predicted vs actual default</span></div>
     </div>
     <h2>Two ways of testing</h2>
@@ -314,7 +349,7 @@ function renderModel(m) {
     <p class="note">Further right is better; 0.5 would be a coin toss. Lines are 95% intervals. LendingClub’s rate is a benchmark, not an input.</p>
     <div class="cols">
       <div><h2>Are the probabilities right?</h2>${reliabilityChart(m.reliability)}<p class="note">Dots on the dashed line mean predicted matches observed.</p></div>
-      <div><h2>What matters most</h2>${imp.map(([f, v]) => `<div class="row" style="grid-template-columns:150px 1fr 40px"><span>${label(f)}</span><span style="height:8px;border-radius:0 4px 4px 0;background:var(--fg);width:${v / imp[0][1] * 100}%"></span><span class="right">${v.toFixed(2)}</span></div>`).join("")}<p class="note" style="margin-top:12px">Average SHAP effect, in log-odds.</p></div>
+      <div><h2>What matters most</h2>${imp.map(([f, v]) => `<div class="row" style="grid-template-columns:150px 1fr 40px"><span>${label(f)}</span><span style="height:8px;border-radius:0 4px 4px 0;background:var(--accent);width:${v / imp[0][1] * 100}%"></span><span class="right">${v.toFixed(2)}</span></div>`).join("")}<p class="note" style="margin-top:12px">Average influence on the score.</p></div>
     </div>
     <details>
       <summary>All numbers</summary>
@@ -329,14 +364,15 @@ function renderDrift(m) {
   const q = m.monitoring;
   const features = Object.keys(q[0].psi).sort((a, b) => q.at(-1).psi[b] - q.at(-1).psi[a]);
   $("#drift").innerHTML = `
-    <h2>Drift over time</h2>
-    <label for="pick">Input</label><select id="pick" style="max-width:280px">${features.map(f => `<option value="${f}">${label(f)}</option>`).join("")}</select>
+    <h2>How much applicants have changed</h2>
+    <p class="note" style="margin-bottom:12px">Higher means recent applicants look less like the ones the model learned from.</p>
+    <label for="pick">Measure</label><select id="pick" style="max-width:280px">${features.map(f => `<option value="${f}">${label(f)}</option>`).join("")}</select>
     <div id="trend" style="margin-top:12px"></div>
     <h2>Predicted against actual default rate</h2>
     <p class="note">Solid: actual, where loans have matured. Dashed: predicted.</p>
     ${lineChart(q.map(r => r.quarter), [{ name: "Actual", values: q.map(r => r.default_rate) }, { name: "Predicted", values: q.map(r => r.mean_predicted), dash: true }], v => pct(v))}
-    <h2>Population stability index by quarter</h2>
-    <p class="note" style="margin-bottom:16px">Each quarter's applications against the 2010–2013 training population. Below 0.10 is stable, 0.10–0.25 is worth watching (light red), 0.25 and above is drift (dark red).</p>
+    <h2>Every measure, quarter by quarter</h2>
+    <p class="note" style="margin-bottom:16px">The figure is the population stability index (PSI), comparing each quarter with 2010–2013. Below 0.10 is stable, 0.10–0.25 is worth watching (light red), 0.25 and above is drift (dark red).</p>
     ${table(["Input", ...q.map(r => r.quarter)], features.map(f => `<tr><td>${label(f)}</td>${q.map(r => cell(r.psi[f])).join("")}</tr>`))}
     <h2>Outcomes</h2>
     <p class="note" style="margin-bottom:16px">Default rate and AUC appear only once a quarter's loans have run their full term. Later quarters are monitored on inputs alone.</p>
@@ -356,11 +392,18 @@ fetch("/api/meta").then(r => r.json()).then(meta => {
   buildForm(meta.categories);
   renderModel(meta);
   renderDrift(meta);
+  narrow.onchange = () => { renderModel(meta); renderDrift(meta); };
   $("#form").onsubmit = score;
+  $("#form").addEventListener("input", edited);
   $("#risky").onclick = () => {
-    for (const [name, [, , risky]] of Object.entries(FIELDS)) $("#" + name).value = risky;
-    hints();
+    setValues(2);
+    $("#more").open = true;
     score(null, true);
+  };
+  $("#reset").onclick = () => {
+    setValues(1);
+    $("#more").open = false;
+    score();
   };
   score();
 }).catch(() => $("#result").innerHTML = `<p class="note">Could not load the model. Reload the page.</p>`);
