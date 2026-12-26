@@ -60,6 +60,21 @@ th:first-child, td:first-child { text-align: left; padding-left: 0; }
 td.watch { background: color-mix(in srgb, var(--up) 18%, transparent); }
 td.drift { background: color-mix(in srgb, var(--up) 45%, transparent); font-weight: 600; }
 svg text { fill: var(--dim); font-size: 11px; }
+.flow { list-style: none; padding: 0; display: flex; gap: 28px; }
+.flow li { flex: 1; border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; position: relative; }
+.flow li + li::before { content: "→"; position: absolute; left: -21px; top: 50%; transform: translateY(-50%); color: var(--dim); }
+.flow b, .stats b { display: block; font-weight: 600; }
+.flow span, .stats span { display: block; font-size: 12px; color: var(--dim); }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin-top: 32px; }
+.stats b { font-size: 28px; font-weight: 300; }
+details { margin-top: 40px; }
+summary { cursor: pointer; font-size: 13px; color: var(--dim); }
+details .scroll { margin-top: 16px; }
+@media (max-width: 720px) {
+  .flow { flex-direction: column; gap: 24px; }
+  .flow li + li::before { content: "↓"; left: 50%; top: -22px; transform: none; }
+  .stats { grid-template-columns: 1fr; gap: 16px; }
+}
 [hidden] { display: none !important; }
 </style>
 </head>
@@ -242,29 +257,71 @@ function reliabilityChart(bins) {
     <text transform="translate(12 140) rotate(-90)" text-anchor="middle">observed</text></svg>`;
 }
 
+// Which loans each run learns from, drawn on one time axis.
+function timeline() {
+  const x = year => 70 + (year - 2010) * 135;
+  const bar = (y, from, to, text, fill, ink) => `<rect x="${x(from) + 1}" y="${y}" width="${x(to) - x(from) - 2}" height="26" rx="4" fill="${fill}"/><text x="${(x(from) + x(to)) / 2}" y="${y + 17}" text-anchor="middle" style="fill:${ink}">${text}</text>`;
+  return `<div class="scroll"><svg class="chart" style="min-width:560px" viewBox="0 0 900 112" role="img" aria-label="Main test trains on 2010 to 2013 and calibrates on 2014. Strict test uses only 2010 to 2011. Both test on 2015.">
+    <text x="0" y="25">Main</text>${bar(8, 2010, 2014, "train", "var(--line)", "var(--fg)")}${bar(8, 2014, 2015, "tune", "var(--line)", "var(--fg)")}${bar(8, 2015, 2016, "test", "var(--fg)", "var(--bg)")}
+    <text x="0" y="59">Strict</text>${bar(42, 2010, 2012, "train and tune", "var(--line)", "var(--fg)")}${bar(42, 2015, 2016, "test", "var(--fg)", "var(--bg)")}
+    <text x="${x(2013.5)}" y="59" text-anchor="middle">outcomes not known yet</text>
+    ${[2010, 2011, 2012, 2013, 2014, 2015, 2016].map(v => `<path d="M${x(v)} 76v5" stroke="var(--dim)"/><text x="${x(v)}" y="96" text-anchor="middle">${v}</text>`).join("")}</svg></div>`;
+}
+
+// AUC with its 95% interval, on one shared scale.
+function aucChart(m) {
+  const rows = [
+    ["Main · LightGBM", m.metrics.lightgbm.auc, m.auc_ci.lightgbm],
+    ["Main · Logistic", m.metrics.logistic.auc, m.auc_ci.logistic],
+    ["Strict · LightGBM", m.strict.lightgbm.auc, m.auc_ci.strict_lightgbm],
+    ["Strict · Logistic", m.strict.logistic.auc, m.auc_ci.strict_logistic],
+    ["LendingClub’s rate", m.lc_int_rate_auc, null],
+  ];
+  const x = v => 170 + (v - 0.6) / 0.1 * 660;
+  return `<div class="scroll"><svg class="chart" style="min-width:560px" viewBox="0 0 900 ${rows.length * 30 + 30}" role="img" aria-label="${rows.map(([n, v]) => `${n} ${v.toFixed(3)}`).join(", ")}">
+    ${[0.6, 0.625, 0.65, 0.675, 0.7].map(v => `<path d="M${x(v)} 0V${rows.length * 30}" stroke="var(--line)"/><text x="${x(v)}" y="${rows.length * 30 + 20}" text-anchor="middle">${v.toFixed(3)}</text>`).join("")}
+    ${rows.map(([n, v, ci], i) => {
+      const y = i * 30 + 15;
+      return `<text x="0" y="${y + 4}">${n}</text>${ci ? `<path d="M${x(ci[0])} ${y}H${x(ci[1])}" stroke="var(--fg)" stroke-width="2"/>` : ""}
+        <circle cx="${x(v)}" cy="${y}" r="5" fill="${ci ? "var(--fg)" : "var(--bg)"}" stroke="var(--fg)" stroke-width="2"><title>${n}: ${v.toFixed(3)}${ci ? `, 95% interval ${ci[0].toFixed(3)} to ${ci[1].toFixed(3)}` : ""}</title></circle>
+        <text x="900" y="${y + 4}" text-anchor="end">${v.toFixed(3)}</text>`;
+    }).join("")}</svg></div>`;
+}
+
 function renderModel(m) {
   const names = { lightgbm: "LightGBM, calibrated", lightgbm_uncalibrated: "LightGBM, raw", logistic: "Logistic regression" };
-  const imp = Object.entries(m.importance).sort((a, b) => b[1] - a[1]).slice(0, 10);
+  const imp = Object.entries(m.importance).sort((a, b) => b[1] - a[1]).slice(0, 6);
+  const r = m.metrics.lightgbm;
+  const metricRows = [...Object.entries(names).map(([k, n]) => [n, m.metrics[k]]), ["Strict LightGBM", m.strict.lightgbm], ["Strict logistic", m.strict.logistic]];
   $("#model").innerHTML = `
-    <h2>Out-of-time test: loans issued in 2015</h2>
-    ${table(["Model", "AUC", "KS", "Brier", "Log loss", "Calibration error", "Mean predicted", "Actual"],
-      Object.entries(names).map(([k, n]) => { const r = m.metrics[k]; return `<tr><td>${n}</td><td>${r.auc.toFixed(3)}</td><td>${r.ks.toFixed(3)}</td><td>${r.brier.toFixed(4)}</td><td>${r.log_loss.toFixed(4)}</td><td>${pct(r.ece, 2)}</td><td>${pct(r.mean_predicted)}</td><td>${pct(r.default_rate)}</td></tr>`; }))}
-    <p class="note" style="margin-top:12px">For reference, LendingClub's own interest rate ranks the same loans at AUC ${m.lc_int_rate_auc.toFixed(3)}. It is not a model input.</p>
-    <h2>Strict test: only outcomes known on 1 January 2015</h2>
-    <p class="note" style="margin-bottom:12px">The table above trains on 2010–2014 loans, but many of those had not finished when the 2015 loans were issued. This run uses only loans issued in 2010–2011 (${Object.values(m.strict.loans).reduce((a, b) => a + b).toLocaleString()} in all), so it is what could really have been built then.</p>
-    ${table(["Model", "AUC", "95% interval", "Calibration error", "Mean predicted", "Actual"],
-      [["LightGBM", "lightgbm"], ["Logistic regression", "logistic"]].map(([n, k]) => { const r = m.strict[k]; return `<tr><td>${n}</td><td>${r.auc.toFixed(3)}</td><td>${m.auc_ci["strict_" + k].map(v => v.toFixed(3)).join("–")}</td><td>${pct(r.ece, 2)}</td><td>${pct(r.mean_predicted)}</td><td>${pct(r.default_rate)}</td></tr>`; }))}
-    <p class="note" style="margin-top:12px">95% bootstrap intervals for the main test: LightGBM ${m.auc_ci.lightgbm.map(v => v.toFixed(3)).join("–")}, logistic ${m.auc_ci.logistic.map(v => v.toFixed(3)).join("–")}, difference ${m.auc_ci.lightgbm_minus_logistic.map(v => v.toFixed(3)).join("–")}.</p>
-    <h2>Ranking power (AUC; 0.5 is a coin toss)</h2>
-    ${[...Object.entries(names).filter(([k]) => k !== "lightgbm_uncalibrated").map(([k, n]) => [n, m.metrics[k].auc]), ["LendingClub interest rate (benchmark)", m.lc_int_rate_auc]]
-      .map(([n, v]) => `<div class="row" style="grid-template-columns:240px 1fr 52px"><span>${n}</span><span style="height:8px;border-radius:0 4px 4px 0;background:var(--fg);width:${(v - 0.5) / 0.25 * 100}%"></span><span class="right">${v.toFixed(3)}</span></div>`).join("")}
-    <p class="note" style="margin-top:8px">Bars start at 0.5.</p>
-    <div class="cols">
-      <div><h2>Calibration by decile</h2>${reliabilityChart(m.reliability)}</div>
-      <div><h2>Most influential inputs</h2>${imp.map(([f, v]) => `<div class="row"><span>${label(f)}</span><span class="bar" style="background:none"><i style="left:50%;width:${v / imp[0][1] * 50}%;background:var(--fg)"></i></span><span class="right">${v.toFixed(2)}</span></div>`).join("")}<p class="note" style="margin-top:12px">Mean absolute SHAP value, log-odds.</p></div>
+    <h2>How a score is made</h2>
+    <ol class="flow">
+      <li><b>Application</b><span>what is known on day one</span></li>
+      <li><b>LightGBM</b><span>${m.trees} small trees</span></li>
+      <li><b>Calibration</b><span>turns the score into a probability</span></li>
+      <li><b>Reasons</b><span>SHAP value per input</span></li>
+    </ol>
+    <div class="stats">
+      <div><b>${r.auc.toFixed(3)}</b><span>AUC on 2015 loans</span></div>
+      <div><b>${m.strict.lightgbm.auc.toFixed(3)}</b><span>AUC in the strict test</span></div>
+      <div><b>${pct(r.mean_predicted)} vs ${pct(r.default_rate)}</b><span>predicted vs actual default</span></div>
     </div>
-    <h2>Time split</h2>
-    ${table(["Set", "Issued", "Loans", "Default rate"], Object.entries(m.splits).map(([k, s]) => `<tr><td>${k.replace("_", " ")}</td><td>${s.from.slice(0, 7)} to ${s.to.slice(0, 7)}</td><td>${s.n.toLocaleString()}</td><td>${pct(s.default_rate)}</td></tr>`))}`;
+    <h2>Two ways of testing</h2>
+    ${timeline()}
+    <p class="note">The strict test uses only outcomes that were known when the 2015 loans were issued. It is the more honest number.</p>
+    <h2>How well it ranks borrowers</h2>
+    ${aucChart(m)}
+    <p class="note">Further right is better; 0.5 would be a coin toss. Lines are 95% intervals. LendingClub’s rate is a benchmark, not an input.</p>
+    <div class="cols">
+      <div><h2>Are the probabilities right?</h2>${reliabilityChart(m.reliability)}<p class="note">Dots on the dashed line mean predicted matches observed.</p></div>
+      <div><h2>What matters most</h2>${imp.map(([f, v]) => `<div class="row" style="grid-template-columns:150px 1fr 40px"><span>${label(f)}</span><span style="height:8px;border-radius:0 4px 4px 0;background:var(--fg);width:${v / imp[0][1] * 100}%"></span><span class="right">${v.toFixed(2)}</span></div>`).join("")}<p class="note" style="margin-top:12px">Average SHAP effect, in log-odds.</p></div>
+    </div>
+    <details>
+      <summary>All numbers</summary>
+      ${table(["Model", "AUC", "KS", "Brier", "Log loss", "Calibration error", "Mean predicted", "Actual"],
+        metricRows.map(([n, v]) => `<tr><td>${n}</td><td>${v.auc.toFixed(3)}</td><td>${v.ks.toFixed(3)}</td><td>${v.brier.toFixed(4)}</td><td>${v.log_loss.toFixed(4)}</td><td>${pct(v.ece, 2)}</td><td>${pct(v.mean_predicted)}</td><td>${pct(v.default_rate)}</td></tr>`))}
+      ${table(["Set", "Issued", "Loans", "Default rate"], Object.entries(m.splits).map(([k, v]) => `<tr><td>${k.replace("_", " ")}</td><td>${v.from.slice(0, 7)} to ${v.to.slice(0, 7)}</td><td>${v.n.toLocaleString()}</td><td>${pct(v.default_rate)}</td></tr>`))}
+    </details>`;
 }
 
 function renderDrift(m) {
