@@ -1,0 +1,8 @@
+data/
+.venv/
+__pycache__/
+.vercel/
+
+.vercel
+.env*
+.claude/

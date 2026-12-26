@@ -1,0 +1,9 @@
+data/
+.venv/
+__pycache__/
+train.py
+test_app.py
+requirements-train.txt
+monitor.py
+monitor/
+.github/
