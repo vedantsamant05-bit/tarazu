@@ -13,7 +13,7 @@ import scoring
 
 ROOT = Path(__file__).parent
 MODEL = json.loads((ROOT / "artifacts" / "model.json").read_text())
-A, B = MODEL["platt"]["a"], MODEL["platt"]["b"]
+INDIA = json.loads((ROOT / "artifacts" / "india.json").read_text())
 
 app = FastAPI(title="Credit default risk")
 
@@ -54,31 +54,69 @@ def vector(application: Application):
     return record, scoring.encode(MODEL, record)
 
 
-def probability(x):
-    return scoring.sigmoid(A * scoring.raw_score(MODEL["trees"], x) + B)
+def probability(x, model=MODEL):
+    return scoring.sigmoid(model["platt"]["a"] * scoring.raw_score(model["trees"], x) + model["platt"]["b"])
 
 
-@app.post("/api/predict")
-def predict(application: Application):
-    record, _ = vector(application)
-    filled = [f for f, v in MODEL["fill"].items() if record[f] is None]
-    record.update({f: MODEL["fill"][f] for f in filled})
-    x = scoring.encode(MODEL, record)
-    phi, base = scoring.shap_values(MODEL["trees"], x)
-    p = probability(x)
-    record["loan_to_income"] = record["loan_amnt"] / record["annual_inc"]
-    # Platt scaling is linear in log-odds, so A * phi still adds up to the calibrated score.
+def explain(model, record):
+    """Fill blanks, score one application and attribute it with SHAP."""
+    filled = [f for f, v in model["fill"].items() if record[f] is None]
+    record.update({f: model["fill"][f] for f in filled})
+    x = scoring.encode(model, record)
+    phi, base = scoring.shap_values(model["trees"], x)
+    scale, offset = model["platt"]["a"], model["platt"]["b"]
+    p = probability(x, model)
+    if "loan_to_income" in model["features"]:
+        record["loan_to_income"] = record["loan_amnt"] / record["annual_inc"]
+    # Platt scaling is linear in log-odds, so scale * phi still adds up to the calibrated score.
     contributions = sorted(
-        ({"feature": f, "value": record[f], "log_odds": A * v} for f, v in zip(MODEL["features"], phi)),
+        ({"feature": f, "value": record[f], "log_odds": scale * v} for f, v in zip(model["features"], phi)),
         key=lambda c: -abs(c["log_odds"]),
     )
     return {
         "probability": p,
-        "percentile": min(bisect_right(MODEL["score_quantiles"], p), 100),
-        "base_probability": scoring.sigmoid(A * base + B),
+        "percentile": min(bisect_right(model["score_quantiles"], p), 100),
+        "base_probability": scoring.sigmoid(scale * base + offset),
         "contributions": contributions,
         "filled": filled,
     }
+
+
+@app.post("/api/predict")
+def predict(application: Application):
+    return explain(MODEL, vector(application)[0])
+
+
+class IndiaApplication(BaseModel):
+    """Vehicle loan, amounts in rupees. bureau_score left blank means no credit history."""
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+
+    loan_amount: float = Field(ge=10_000, le=1_000_000)
+    asset_cost: float = Field(ge=30_000, le=2_000_000)
+    age: float = Field(ge=18, le=75)
+    employment: Literal["Salaried", "Self employed", "Not stated"]
+    bureau_score: Optional[float] = Field(None, ge=300, le=900)
+    total_loans: Optional[float] = Field(None, ge=0, le=500)
+    active_loans: Optional[float] = Field(None, ge=0, le=200)
+    overdue_loans: Optional[float] = Field(None, ge=0, le=50)
+    outstanding: Optional[float] = Field(None, ge=0, le=100_000_000)
+    monthly_emi: Optional[float] = Field(None, ge=0, le=30_000_000)
+    new_loans_6m: Optional[float] = Field(None, ge=0, le=50)
+    delinquent_6m: Optional[float] = Field(None, ge=0, le=30)
+    inquiries: Optional[float] = Field(None, ge=0, le=50)
+    credit_history_years: Optional[float] = Field(None, ge=0, le=60)
+
+
+@app.post("/api/india/predict")
+def predict_india(application: IndiaApplication):
+    record = application.model_dump()
+    record["ltv"] = record["loan_amount"] / record["asset_cost"] * 100
+    return explain(INDIA, record)
+
+
+@app.get("/api/india/meta")
+def meta_india():
+    return {"categories": INDIA["categories"], "trees": len(INDIA["trees"]), **INDIA["report"]}
 
 
 class Batch(BaseModel):

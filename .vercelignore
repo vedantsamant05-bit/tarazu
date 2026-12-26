@@ -2,6 +2,7 @@ data/
 .venv/
 __pycache__/
 train.py
+train_india.py
 test_app.py
 requirements-train.txt
 monitor.py

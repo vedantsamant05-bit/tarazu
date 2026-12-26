@@ -34,6 +34,21 @@ With the data that really existed at the time, **LightGBM does no better than lo
 The strict run has far less data and reuses the main model's hyperparameters, which may handicap LightGBM.
 The served model is the main one.
 
+## India model
+A second model, on the `India` tab, uses 233,154 real vehicle loans from the L&T Financial Services / Analytics
+Vidhya hackathon (August to October 2018). The target is a missed **first EMI**. It is trained on 1 August to
+10 September, tuned on the rest of September and tested on October.
+
+| October test | AUC (95% interval) | Predicted | Actual |
+|---|---|---|---|
+| LightGBM | 0.624 (0.620-0.627) | 19.7% | 23.5% |
+| Logistic regression | 0.612 (0.608-0.616) | 19.8% | 23.5% |
+
+Three months is a short history, so the time test and drift figures say little. State, branch, dealer and pincode
+are left out. The data's licence is unclear, so the raw file is not in this repository. To retrain, put
+`train.zip` in `data/india/` ([a public copy](https://github.com/sharmaroshan/Loan-Default-Prediction)) and run
+`python train_india.py`.
+
 ## Design choices
 - **Time split:** train 2010–2013, early stopping 2014 H1, calibration 2014 H2, test 2015. No random splits.
 - **Matured loans only:** 36-month loans up to 2015 have finished within the data (ends 2018 Q4).

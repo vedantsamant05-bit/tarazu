@@ -29,12 +29,12 @@ h3 { grid-column: 1 / -1; font-size: 14px; font-weight: 600; }
 .people { display: grid; grid-template-columns: repeat(20, 1fr); gap: 3px; max-width: 340px; margin: 14px 0 8px; }
 .people i { aspect-ratio: 1; border-radius: 2px; background: var(--line); }
 .people i.on { background: var(--up); }
-#form, #result { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 22px; }
-#form, #result { align-self: start; }
+#form, #result, #in_form, .panel { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 22px; }
+#form, #result, #in_form, .panel { align-self: start; }
 #result { transition: opacity .15s; }
-#result.stale { opacity: .45; }
-#more { grid-column: 1 / -1; margin: 4px 0 0; }
-#more .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 16px; margin-top: 14px; }
+#result.stale, #in_result.stale { opacity: .45; }
+#more, #in_more { grid-column: 1 / -1; margin: 4px 0 0; }
+#more .grid, #in_more .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 16px; margin-top: 14px; }
 .chart { display: block; width: 100%; height: auto; }
 .chart rect:hover, .chart circle:hover { opacity: .7; }
 p.note { color: var(--dim); font-size: 13px; max-width: 62ch; }
@@ -46,7 +46,7 @@ input, select { width: 100%; font: inherit; color: var(--fg); background: transp
 input:focus, select:focus { outline: 0; border-color: var(--accent); }
 select option { background: var(--card); }
 input::placeholder { color: var(--dim); opacity: .6; }
-.actions { grid-column: 1 / -1; display: flex; gap: 20px; align-items: center; margin-top: 10px; }
+.actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 14px 20px; align-items: center; margin-top: 10px; }
 .actions button { font: inherit; cursor: pointer; border: 1px solid var(--accent); border-radius: 8px; background: var(--accent); color: #fff; padding: 9px 18px; }
 .actions button.link { background: none; border: 0; color: var(--dim); padding: 0; text-decoration: underline; }
 button:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -81,7 +81,7 @@ details .scroll { margin-top: 16px; }
   .flow li + li::before { content: "↓"; left: 50%; top: -22px; transform: none; }
   .stats { grid-template-columns: 1fr; gap: 16px; }
 }
-@media (max-width: 720px) { svg text { font-size: 13px; } #form, #result { padding: 16px; } }
+@media (max-width: 720px) { svg text { font-size: 13px; } #form, #result, #in_form, .panel { padding: 16px; } }
 [hidden] { display: none !important; }
 </style>
 </head>
@@ -90,10 +90,11 @@ details .scroll { margin-top: 16px; }
   <header>
     <div class="brand">
       <img src="/logo.svg" width="40" height="40" alt="">
-      <div><h1>Tarazu</h1><p>Weighs default risk on 36-month loans</p></div>
+      <div><h1>Tarazu</h1><p>Weighs loan default risk</p></div>
     </div>
     <nav role="tablist">
       <button role="tab" data-tab="score" aria-selected="true">Score</button>
+      <button role="tab" data-tab="india" aria-selected="false">India</button>
       <button role="tab" data-tab="model" aria-selected="false">Model</button>
       <button role="tab" data-tab="drift" aria-selected="false">Drift</button>
     </nav>
@@ -112,9 +113,25 @@ details .scroll { margin-top: 16px; }
     <div id="result" aria-live="polite"><p class="note">Loading…</p></div>
   </section>
 
+  <section id="india" hidden>
+    <p class="note" style="margin:24px 0 0">A second model, trained on real Indian data: 233,154 L&amp;T vehicle loans from August to October 2018. It estimates the chance of missing the <b>first EMI</b>.</p>
+    <div class="cols">
+      <form id="in_form">
+        <h3>The vehicle loan</h3>
+        <details id="in_more"><summary>Credit record (optional)</summary><div class="grid"></div></details>
+        <div class="actions">
+          <button type="submit">Score application</button>
+          <button type="button" class="link" id="in_risky">Try a riskier one</button>
+          <button type="button" class="link" id="in_reset">Reset</button>
+        </div>
+      </form>
+      <div id="in_result" class="panel" aria-live="polite"><p class="note">Loading…</p></div>
+    </div>
+    <div id="in_report"></div>
+  </section>
   <section id="model" hidden></section>
   <section id="drift" hidden></section>
-  <p class="note" style="margin-top:48px">Trained on US LendingClub loans. Rupee amounts are converted at ₹92.87 per dollar (25 Dec 2026), so results do not reflect Indian borrowers or credit bureaus.</p>
+  <p class="note" style="margin-top:48px">The Score, Model and Drift tabs use US LendingClub loans, with rupees converted at ₹92.87 per dollar (25 Dec 2026). The India tab uses L&amp;T vehicle loans from 2018. Neither is a lending decision tool.</p>
 </div>
 
 <script>
@@ -197,10 +214,10 @@ function buildForm(categories) {
 let META;
 const AVERAGE = () => META.splits.test.default_rate;
 
-function verdict(p) {
-  const r = p / AVERAGE();
+function verdict(p, average = AVERAGE()) {
+  const r = p / average;
   const [text, colour] = r < 0.7 ? ["Lower than average risk", "down"] : r <= 1.3 ? ["Around average risk", "dim"] : ["Higher than average risk", "up"];
-  return `<div><span class="verdict" style="color:var(--${colour})">${text} · average is ${pct(AVERAGE())}</span></div>`;
+  return `<div><span class="verdict" style="color:var(--${colour})">${text} · average is ${pct(average)}</span></div>`;
 }
 
 const narrow = matchMedia("(max-width: 720px)");
@@ -277,6 +294,129 @@ function edited(event) {
   $("#result").classList.add("stale");
   if ($("#form").checkValidity()) timer = setTimeout(score, 400);
 }
+
+// ---- India: its own model and form; amounts are already rupees.
+// name: [label, default, riskier]
+const IN = {
+  loan_amount: ["Loan amount", 55000, 68000],
+  asset_cost: ["Vehicle price", 75000, 76000],
+  age: ["Age", 34, 22],
+  employment: ["Employment", "Salaried", "Self employed"],
+  bureau_score: ["Bureau score (blank if none)", 750, 450],
+  total_loans: ["Loans taken so far", 3, 6],
+  active_loans: ["Active loans", 1, 4],
+  overdue_loans: ["Overdue loans", 0, 2],
+  outstanding: ["Amount outstanding", 40000, 250000],
+  monthly_emi: ["Current monthly EMI", 2500, 12000],
+  new_loans_6m: ["New loans, last 6 months", 0, 3],
+  delinquent_6m: ["Delinquent, last 6 months", 0, 2],
+  inquiries: ["Recent inquiries", 0, 4],
+  credit_history_years: ["Credit history (years)", 3, 1],
+};
+const IN_MAIN = ["loan_amount", "asset_cost", "age", "employment", "bureau_score"];
+const IN_MONEY = ["loan_amount", "asset_cost", "outstanding", "monthly_emi"];
+const IN_REQUIRED = ["loan_amount", "asset_cost", "age", "employment"];
+const inLabel = f => f === "ltv" ? "Loan ÷ vehicle price" : IN[f][0].replace(/ \(.*\)/, "");
+const inValue = c => c.value === null ? "no history" : IN_MONEY.includes(c.feature) ? words(c.value) : c.feature === "ltv" ? c.value.toFixed(0) + "%" : c.feature === "employment" ? c.value.toLowerCase() : +c.value.toFixed(1);
+let inMeta, inLatest = 0, inTimer;
+
+function inSet(column) {
+  for (const [name, field] of Object.entries(IN)) {
+    const input = $("#in_" + name);
+    input.value = column === 1 && !IN_MAIN.includes(name) ? "" : field[column];
+    if (IN_MONEY.includes(name)) group(input);
+  }
+}
+
+async function inScore(event, reveal = !!event) {
+  event?.preventDefault();
+  clearTimeout(inTimer);
+  const body = {};
+  for (const name in IN) {
+    const v = $("#in_" + name).value;
+    body[name] = v === "" ? null : name === "employment" ? v : Number(IN_MONEY.includes(name) ? digits(v) : v);
+  }
+  const out = $("#in_result"), turn = ++inLatest;
+  try {
+    const res = await fetch("/api/india/predict", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+    const data = await res.json();
+    if (turn !== inLatest) return;
+    out.classList.remove("stale");
+    if (!res.ok) {
+      const why = Array.isArray(data.detail) ? data.detail.map(d => `${inLabel(d.loc.at(-1))}: ${d.msg}`).join(". ") : "Request failed";
+      out.innerHTML = `<p class="note">${why.replace(/</g, "&lt;")}</p>`;
+      return;
+    }
+    const top = data.contributions.slice(0, 6);
+    const max = Math.max(...top.map(c => Math.abs(c.log_odds))) || 1;
+    const count = Math.round(data.probability * 100);
+    out.innerHTML = `
+      <p class="note">Chance of missing the first EMI</p>
+      <div class="big">${pct(data.probability)}</div>
+      ${verdict(data.probability, inMeta.splits.test.default_rate)}
+      <div class="people" role="img" aria-label="${count} of 100 squares highlighted">${Array.from({ length: 100 }, (_, i) => `<i${i < count ? ' class="on"' : ""}></i>`).join("")}</div>
+      <p class="note">The model expects about ${count} missed first EMIs in every 100 loans like this one.</p>
+      <h2 style="margin-top:28px">Why</h2>
+      ${top.map(c => {
+        const w = Math.abs(c.log_odds) / max * 50, up = c.log_odds > 0;
+        return `<div class="row" style="grid-template-columns:1fr 100px 62px"><span>${inLabel(c.feature)}<small>${inValue(c)}</small></span>
+          <span class="bar"><i style="width:${w}%;left:${up ? 50 : 50 - w}%;background:var(--${up ? "up" : "down"})"></i></span>
+          <span class="right" style="color:var(--${up ? "up" : "down"})">${up ? "raised" : "lowered"}</span></div>`;
+      }).join("")}
+      <p class="note" style="margin-top:12px">The six biggest reasons.${data.filled.length ? " Blank fields were filled with typical values." : ""}</p>`;
+    if (reveal && narrow.matches) out.scrollIntoView();
+  } catch {
+    if (turn === inLatest) out.innerHTML = `<p class="note">Could not reach the scoring service. Try again.</p>`;
+  }
+}
+
+function inReport() {
+  const m = inMeta, r = m.metrics.lightgbm;
+  const bars = (entries, max, fmt) => entries.map(([n, v]) => `<div class="row" style="grid-template-columns:170px 1fr 52px"><span>${n}</span><span style="height:8px;border-radius:0 4px 4px 0;background:var(--accent);width:${v / max * 100}%"></span><span class="right">${fmt(v)}</span></div>`).join("");
+  const top = obj => Object.entries(obj).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([f, v]) => [f === "score" ? "Model score" : inLabel(f), v]);
+  const imp = top(m.importance), drift = top(m.drift);
+  $("#in_report").innerHTML = `
+    <div class="stats">
+      <div><b>${r.auc.toFixed(3)}</b><span>ranking score (AUC) on October loans</span></div>
+      <div><b>${m.metrics.logistic.auc.toFixed(3)}</b><span>logistic regression, same test</span></div>
+      <div><b>${pct(r.mean_predicted)} vs ${pct(r.default_rate)}</b><span>predicted vs actual missed EMI</span></div>
+    </div>
+    <div class="cols">
+      <div><h2>Are the probabilities right?</h2>${reliabilityChart(m.reliability)}<p class="note">Dots on the dashed line mean predicted matches observed.</p></div>
+      <div><h2>What matters most</h2>${bars(imp, imp[0][1], v => v.toFixed(2))}
+        <h2>Change from training to October</h2>${bars(drift, Math.max(drift[0][1], 0.1), v => v.toFixed(3))}
+        <p class="note" style="margin-top:12px">Population stability index. Under 0.10 is stable.</p></div>
+    </div>
+    <p class="note" style="margin-top:24px">Trained on 1 August to 10 September, tuned on the rest of September, tested on October: ${m.splits.test.n.toLocaleString("en-IN")} loans. Three months is a short history, so treat the time test and drift figures with caution.</p>`;
+}
+
+async function inStart() {
+  inMeta = await (await fetch("/api/india/meta")).json();
+  const control = name => {
+    const need = IN_REQUIRED.includes(name) ? " required" : "";
+    if (name === "employment") return `<select id="in_${name}">${inMeta.categories.employment.map(v => `<option>${v}</option>`).join("")}</select>`;
+    if (IN_MONEY.includes(name)) return `<div class="money"><span>₹</span><input id="in_${name}" type="text" inputmode="numeric" autocomplete="off" placeholder="typical"${need}></div>`;
+    return `<input id="in_${name}" type="number" step="any" inputmode="decimal" placeholder="${name === "bureau_score" ? "no history" : "typical"}"${need}>`;
+  };
+  const block = name => `<div><label for="in_${name}">${IN[name][0]}</label>${control(name)}</div>`;
+  $("#in_more").insertAdjacentHTML("beforebegin", IN_MAIN.map(block).join(""));
+  $("#in_more .grid").innerHTML = Object.keys(IN).filter(n => !IN_MAIN.includes(n)).map(block).join("");
+  inSet(1);
+  $("#in_form").onsubmit = inScore;
+  $("#in_form").addEventListener("input", event => {
+    if (IN_MONEY.includes(event.target.id.slice(3))) group(event.target);
+    inLatest++;
+    clearTimeout(inTimer);
+    $("#in_result").classList.add("stale");
+    if ($("#in_form").checkValidity()) inTimer = setTimeout(inScore, 400);
+  });
+  $("#in_risky").onclick = () => { inSet(2); $("#in_more").open = true; inScore(null, true); };
+  $("#in_reset").onclick = () => { inSet(1); $("#in_more").open = false; inScore(); };
+  inReport();
+  inScore();
+}
+
+inStart().catch(() => $("#in_result").innerHTML = `<p class="note">Could not load the India model. Reload the page.</p>`);
 
 function reliabilityChart(bins) {
   const max = Math.ceil(Math.max(...bins.flatMap(b => [b.predicted, b.observed])) * 20) / 20;

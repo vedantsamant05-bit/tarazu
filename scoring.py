@@ -97,7 +97,8 @@ def sigmoid(z):
 def encode(model, record):
     """Raw application dict -> feature vector in training order."""
     record = dict(record)
-    record["loan_to_income"] = record["loan_amnt"] / max(record["annual_inc"], 1.0)
+    if "loan_to_income" in model["features"]:
+        record["loan_to_income"] = record["loan_amnt"] / max(record["annual_inc"], 1.0)
     x = []
     for name in model["features"]:
         v = record.get(name)
